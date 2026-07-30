@@ -207,6 +207,12 @@ export function EmptyState({
   return (
     <div
       style={{
+        // flex: 1 不能省。空态多数时候是 AppShell 内容区（一个 display:flex 的行容器）
+        // 的直接子元素，不占满宽度的话它会按内容收缩并贴到左边——
+        // 里面的 alignItems: center 只是在那个窄盒子内部居中，看起来就是整块偏左。
+        // 加上之后在行容器里撑满宽度、在列容器（发现页）里撑满剩余高度，两种场景都居中。
+        flex: 1,
+        minWidth: 0,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",

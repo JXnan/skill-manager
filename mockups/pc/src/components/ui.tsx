@@ -207,6 +207,10 @@ export function EmptyState({
   return (
     <div
       style={{
+        // 空态多是 AppShell 内容区（display:flex 的行容器）的直接子元素，
+        // 不撑满宽度就会按内容收缩贴到左边，里面的居中只在那个窄盒子内生效。
+        flex: 1,
+        minWidth: 0,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
