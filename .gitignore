@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules/
+dist/
+src-tauri/target/
+
+# Tauri 构建期自动生成（gen/schemas 由 tauri-build 重新产出）
+src-tauri/gen/
+
+# 图标源图：由 scripts/gen-icon.mjs 确定性生成，是喂给 `tauri icon` 的中间产物。
+# src-tauri/icons/ 下切好的成品要提交——tauri.conf.json 直接引用它们，
+# 缺了新克隆的仓库就编译不过。
+src-tauri/icon-source.png
+
+# 本机的 Claude Code skill 目录：里面是指向 ~/Documents/Skills/… 的软链接，
+# 提交进去等于把本机绝对路径固化在仓库里，别人克隆下来就是一条断链。
+# （项目级的 .claude/settings.json 之类要提交的话，另行放开。）
+.claude/skills/
+
+# macOS
+.DS_Store
+
+# 编辑器
+.idea/
+.vscode/
+*.swp

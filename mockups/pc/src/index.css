@@ -1,0 +1,18 @@
+/* 最小 reset：box-sizing 必须是 border-box，否则 DeviceFrame 的 padding 会把边框挤得不对称 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  color: #09090b;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}

@@ -1,0 +1,683 @@
+{
+  "generated_from": "skills@1.5.21",
+  "agents": [
+    {
+      "id": "adal",
+      "display_name": "AdaL",
+      "project_dir": ".adal/skills",
+      "global_dir": "{HOME}/.adal/skills",
+      "detect_paths": [
+        "{HOME}/.adal"
+      ]
+    },
+    {
+      "id": "aider-desk",
+      "display_name": "AiderDesk",
+      "project_dir": ".aider-desk/skills",
+      "global_dir": "{HOME}/.aider-desk/skills",
+      "detect_paths": [
+        "{HOME}/.aider-desk"
+      ]
+    },
+    {
+      "id": "amp",
+      "display_name": "Amp",
+      "project_dir": ".agents/skills",
+      "global_dir": "{CONFIG_HOME}/agents/skills",
+      "detect_paths": [
+        "{CONFIG_HOME}/amp"
+      ]
+    },
+    {
+      "id": "antigravity",
+      "display_name": "Antigravity",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.gemini/antigravity/skills",
+      "detect_paths": [
+        "{HOME}/.gemini/antigravity"
+      ]
+    },
+    {
+      "id": "antigravity-cli",
+      "display_name": "Antigravity CLI",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.gemini/antigravity-cli/skills",
+      "detect_paths": [
+        "{HOME}/.gemini/antigravity-cli"
+      ]
+    },
+    {
+      "id": "astrbot",
+      "display_name": "AstrBot",
+      "project_dir": "data/skills",
+      "global_dir": "{HOME}/.astrbot/data/skills",
+      "detect_paths": [
+        "{CWD}/data/skills",
+        "{HOME}/.astrbot"
+      ]
+    },
+    {
+      "id": "augment",
+      "display_name": "Augment",
+      "project_dir": ".augment/skills",
+      "global_dir": "{HOME}/.augment/skills",
+      "detect_paths": [
+        "{HOME}/.augment"
+      ]
+    },
+    {
+      "id": "autohand-code",
+      "display_name": "Autohand Code CLI",
+      "project_dir": ".autohand/skills",
+      "global_dir": "{AUTOHAND_HOME}/skills",
+      "detect_paths": [
+        "{AUTOHAND_HOME}"
+      ]
+    },
+    {
+      "id": "bob",
+      "display_name": "IBM Bob",
+      "project_dir": ".bob/skills",
+      "global_dir": "{HOME}/.bob/skills",
+      "detect_paths": [
+        "{HOME}/.bob"
+      ]
+    },
+    {
+      "id": "claude-code",
+      "display_name": "Claude Code",
+      "project_dir": ".claude/skills",
+      "global_dir": "{CLAUDE_HOME}/skills",
+      "detect_paths": [
+        "{CLAUDE_HOME}"
+      ]
+    },
+    {
+      "id": "cline",
+      "display_name": "Cline",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.agents/skills",
+      "detect_paths": [
+        "{HOME}/.cline"
+      ]
+    },
+    {
+      "id": "codearts-agent",
+      "display_name": "CodeArts Agent",
+      "project_dir": ".codeartsdoer/skills",
+      "global_dir": "{HOME}/.codeartsdoer/skills",
+      "detect_paths": [
+        "{HOME}/.codeartsdoer"
+      ]
+    },
+    {
+      "id": "codebuddy",
+      "display_name": "CodeBuddy",
+      "project_dir": ".codebuddy/skills",
+      "global_dir": "{HOME}/.codebuddy/skills",
+      "detect_paths": [
+        "{CWD}/.codebuddy",
+        "{HOME}/.codebuddy"
+      ]
+    },
+    {
+      "id": "codemaker",
+      "display_name": "Codemaker",
+      "project_dir": ".codemaker/skills",
+      "global_dir": "{HOME}/.codemaker/skills",
+      "detect_paths": [
+        "{HOME}/.codemaker"
+      ]
+    },
+    {
+      "id": "codestudio",
+      "display_name": "Code Studio",
+      "project_dir": ".codestudio/skills",
+      "global_dir": "{HOME}/.codestudio/skills",
+      "detect_paths": [
+        "{HOME}/.codestudio"
+      ]
+    },
+    {
+      "id": "codex",
+      "display_name": "Codex",
+      "project_dir": ".agents/skills",
+      "global_dir": "{CODEX_HOME}/skills",
+      "detect_paths": [
+        "{CODEX_HOME}",
+        "/etc/codex"
+      ]
+    },
+    {
+      "id": "command-code",
+      "display_name": "Command Code",
+      "project_dir": ".commandcode/skills",
+      "global_dir": "{HOME}/.commandcode/skills",
+      "detect_paths": [
+        "{HOME}/.commandcode"
+      ]
+    },
+    {
+      "id": "continue",
+      "display_name": "Continue",
+      "project_dir": ".continue/skills",
+      "global_dir": "{HOME}/.continue/skills",
+      "detect_paths": [
+        "{CWD}/.continue",
+        "{HOME}/.continue"
+      ]
+    },
+    {
+      "id": "cortex",
+      "display_name": "Cortex Code",
+      "project_dir": ".cortex/skills",
+      "global_dir": "{HOME}/.snowflake/cortex/skills",
+      "detect_paths": [
+        "{HOME}/.snowflake/cortex"
+      ]
+    },
+    {
+      "id": "crush",
+      "display_name": "Crush",
+      "project_dir": ".crush/skills",
+      "global_dir": "{HOME}/.config/crush/skills",
+      "detect_paths": [
+        "{HOME}/.config/crush"
+      ]
+    },
+    {
+      "id": "cursor",
+      "display_name": "Cursor",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.cursor/skills",
+      "detect_paths": [
+        "{HOME}/.cursor"
+      ]
+    },
+    {
+      "id": "deepagents",
+      "display_name": "Deep Agents",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.deepagents/agent/skills",
+      "detect_paths": [
+        "{HOME}/.deepagents"
+      ]
+    },
+    {
+      "id": "devin",
+      "display_name": "Devin for Terminal",
+      "project_dir": ".devin/skills",
+      "global_dir": "{CONFIG_HOME}/devin/skills",
+      "detect_paths": [
+        "{CONFIG_HOME}/devin"
+      ]
+    },
+    {
+      "id": "dexto",
+      "display_name": "Dexto",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.agents/skills",
+      "detect_paths": [
+        "{HOME}/.dexto"
+      ]
+    },
+    {
+      "id": "droid",
+      "display_name": "Droid",
+      "project_dir": ".factory/skills",
+      "global_dir": "{HOME}/.factory/skills",
+      "detect_paths": [
+        "{HOME}/.factory"
+      ]
+    },
+    {
+      "id": "eve",
+      "display_name": "Eve",
+      "project_dir": "agent/skills",
+      "global_dir": null,
+      "detect_paths": [
+        "{CWD}/agent"
+      ]
+    },
+    {
+      "id": "firebender",
+      "display_name": "Firebender",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.firebender/skills",
+      "detect_paths": [
+        "{HOME}/.firebender"
+      ]
+    },
+    {
+      "id": "forgecode",
+      "display_name": "ForgeCode",
+      "project_dir": ".forge/skills",
+      "global_dir": "{HOME}/.forge/skills",
+      "detect_paths": [
+        "{HOME}/.forge"
+      ]
+    },
+    {
+      "id": "gemini-cli",
+      "display_name": "Gemini CLI",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.gemini/skills",
+      "detect_paths": [
+        "{HOME}/.gemini"
+      ]
+    },
+    {
+      "id": "github-copilot",
+      "display_name": "GitHub Copilot",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.copilot/skills",
+      "detect_paths": [
+        "{HOME}/.copilot"
+      ]
+    },
+    {
+      "id": "goose",
+      "display_name": "Goose",
+      "project_dir": ".goose/skills",
+      "global_dir": "{CONFIG_HOME}/goose/skills",
+      "detect_paths": [
+        "{CONFIG_HOME}/goose"
+      ]
+    },
+    {
+      "id": "grok",
+      "display_name": "Grok Build",
+      "project_dir": ".grok/skills",
+      "global_dir": "{GROK_HOME}/skills",
+      "detect_paths": [
+        "{GROK_HOME}"
+      ]
+    },
+    {
+      "id": "hermes-agent",
+      "display_name": "Hermes Agent",
+      "project_dir": ".hermes/skills",
+      "global_dir": "{HERMES_HOME}/skills",
+      "detect_paths": [
+        "{HERMES_HOME}"
+      ]
+    },
+    {
+      "id": "iflow-cli",
+      "display_name": "iFlow CLI",
+      "project_dir": ".iflow/skills",
+      "global_dir": "{HOME}/.iflow/skills",
+      "detect_paths": [
+        "{HOME}/.iflow"
+      ]
+    },
+    {
+      "id": "inference-sh",
+      "display_name": "inference.sh",
+      "project_dir": ".inferencesh/skills",
+      "global_dir": "{HOME}/.inferencesh/skills",
+      "detect_paths": [
+        "{HOME}/.inferencesh"
+      ]
+    },
+    {
+      "id": "jazz",
+      "display_name": "Jazz",
+      "project_dir": ".jazz/skills",
+      "global_dir": "{HOME}/.jazz/skills",
+      "detect_paths": [
+        "{HOME}/.jazz",
+        "{CWD}/.jazz"
+      ]
+    },
+    {
+      "id": "junie",
+      "display_name": "Junie",
+      "project_dir": ".junie/skills",
+      "global_dir": "{HOME}/.junie/skills",
+      "detect_paths": [
+        "{HOME}/.junie"
+      ]
+    },
+    {
+      "id": "kilo",
+      "display_name": "Kilo Code",
+      "project_dir": ".kilocode/skills",
+      "global_dir": "{HOME}/.kilocode/skills",
+      "detect_paths": [
+        "{HOME}/.kilocode"
+      ]
+    },
+    {
+      "id": "kimchi",
+      "display_name": "Kimchi",
+      "project_dir": ".kimchi/skills",
+      "global_dir": "{HOME}/.config/kimchi/harness/skills",
+      "detect_paths": []
+    },
+    {
+      "id": "kimi-code-cli",
+      "display_name": "Kimi Code CLI",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.agents/skills",
+      "detect_paths": [
+        "{HOME}/.kimi-code",
+        "{HOME}/.kimi"
+      ]
+    },
+    {
+      "id": "kiro-cli",
+      "display_name": "Kiro CLI",
+      "project_dir": ".kiro/skills",
+      "global_dir": "{HOME}/.kiro/skills",
+      "detect_paths": [
+        "{HOME}/.kiro"
+      ]
+    },
+    {
+      "id": "kode",
+      "display_name": "Kode",
+      "project_dir": ".kode/skills",
+      "global_dir": "{HOME}/.kode/skills",
+      "detect_paths": [
+        "{HOME}/.kode"
+      ]
+    },
+    {
+      "id": "lingma",
+      "display_name": "Lingma",
+      "project_dir": ".lingma/skills",
+      "global_dir": "{HOME}/.lingma/skills",
+      "detect_paths": [
+        "{HOME}/.lingma"
+      ]
+    },
+    {
+      "id": "loaf",
+      "display_name": "Loaf",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.agents/skills",
+      "detect_paths": [
+        "{HOME}/.loaf"
+      ]
+    },
+    {
+      "id": "mcpjam",
+      "display_name": "MCPJam",
+      "project_dir": ".mcpjam/skills",
+      "global_dir": "{HOME}/.mcpjam/skills",
+      "detect_paths": [
+        "{HOME}/.mcpjam"
+      ]
+    },
+    {
+      "id": "mistral-vibe",
+      "display_name": "Mistral Vibe",
+      "project_dir": ".vibe/skills",
+      "global_dir": "{VIBE_HOME}/skills",
+      "detect_paths": [
+        "{VIBE_HOME}"
+      ]
+    },
+    {
+      "id": "moxby",
+      "display_name": "Moxby",
+      "project_dir": ".moxby/skills",
+      "global_dir": "{HOME}/.moxby/skills",
+      "detect_paths": [
+        "{HOME}/.moxby"
+      ]
+    },
+    {
+      "id": "mux",
+      "display_name": "Mux",
+      "project_dir": ".mux/skills",
+      "global_dir": "{HOME}/.mux/skills",
+      "detect_paths": [
+        "{HOME}/.mux"
+      ]
+    },
+    {
+      "id": "neovate",
+      "display_name": "Neovate",
+      "project_dir": ".neovate/skills",
+      "global_dir": "{HOME}/.neovate/skills",
+      "detect_paths": [
+        "{HOME}/.neovate"
+      ]
+    },
+    {
+      "id": "ona",
+      "display_name": "Ona",
+      "project_dir": ".ona/skills",
+      "global_dir": "{HOME}/.ona/skills",
+      "detect_paths": [
+        "{HOME}/.ona"
+      ]
+    },
+    {
+      "id": "openclaw",
+      "display_name": "OpenClaw",
+      "project_dir": "skills",
+      "global_dir": "{HOME}/.openclaw/skills",
+      "detect_paths": [
+        "{HOME}/.openclaw",
+        "{HOME}/.clawdbot",
+        "{HOME}/.moltbot"
+      ]
+    },
+    {
+      "id": "opencode",
+      "display_name": "OpenCode",
+      "project_dir": ".agents/skills",
+      "global_dir": "{CONFIG_HOME}/opencode/skills",
+      "detect_paths": [
+        "{CONFIG_HOME}/opencode"
+      ]
+    },
+    {
+      "id": "openhands",
+      "display_name": "OpenHands",
+      "project_dir": ".openhands/skills",
+      "global_dir": "{HOME}/.openhands/skills",
+      "detect_paths": [
+        "{HOME}/.openhands"
+      ]
+    },
+    {
+      "id": "pi",
+      "display_name": "Pi",
+      "project_dir": ".pi/skills",
+      "global_dir": "{HOME}/.pi/agent/skills",
+      "detect_paths": [
+        "{HOME}/.pi/agent"
+      ]
+    },
+    {
+      "id": "pochi",
+      "display_name": "Pochi",
+      "project_dir": ".pochi/skills",
+      "global_dir": "{HOME}/.pochi/skills",
+      "detect_paths": [
+        "{HOME}/.pochi"
+      ]
+    },
+    {
+      "id": "promptscript",
+      "display_name": "PromptScript",
+      "project_dir": ".agents/skills",
+      "global_dir": null,
+      "detect_paths": [
+        "{CWD}/.promptscript",
+        "{CWD}/promptscript.yaml"
+      ]
+    },
+    {
+      "id": "qoder",
+      "display_name": "Qoder",
+      "project_dir": ".qoder/skills",
+      "global_dir": "{HOME}/.qoder/skills",
+      "detect_paths": [
+        "{HOME}/.qoder"
+      ]
+    },
+    {
+      "id": "qoder-cn",
+      "display_name": "Qoder CN",
+      "project_dir": ".qoder/skills",
+      "global_dir": "{HOME}/.qoder-cn/skills",
+      "detect_paths": [
+        "{HOME}/.qoder-cn"
+      ]
+    },
+    {
+      "id": "qwen-code",
+      "display_name": "Qwen Code",
+      "project_dir": ".qwen/skills",
+      "global_dir": "{HOME}/.qwen/skills",
+      "detect_paths": [
+        "{HOME}/.qwen"
+      ]
+    },
+    {
+      "id": "reasonix",
+      "display_name": "Reasonix",
+      "project_dir": ".reasonix/skills",
+      "global_dir": "{HOME}/.reasonix/skills",
+      "detect_paths": [
+        "{HOME}/.reasonix"
+      ]
+    },
+    {
+      "id": "replit",
+      "display_name": "Replit",
+      "project_dir": ".agents/skills",
+      "global_dir": "{CONFIG_HOME}/agents/skills",
+      "detect_paths": [
+        "{CWD}/.replit"
+      ]
+    },
+    {
+      "id": "roo",
+      "display_name": "Roo Code",
+      "project_dir": ".roo/skills",
+      "global_dir": "{HOME}/.roo/skills",
+      "detect_paths": [
+        "{HOME}/.roo"
+      ]
+    },
+    {
+      "id": "rovodev",
+      "display_name": "Rovo Dev",
+      "project_dir": ".rovodev/skills",
+      "global_dir": "{HOME}/.rovodev/skills",
+      "detect_paths": [
+        "{HOME}/.rovodev"
+      ]
+    },
+    {
+      "id": "tabnine-cli",
+      "display_name": "Tabnine CLI",
+      "project_dir": ".tabnine/agent/skills",
+      "global_dir": "{HOME}/.tabnine/agent/skills",
+      "detect_paths": [
+        "{HOME}/.tabnine"
+      ]
+    },
+    {
+      "id": "terramind",
+      "display_name": "Terramind",
+      "project_dir": ".terramind/skills",
+      "global_dir": "{HOME}/.terramind/skills",
+      "detect_paths": [
+        "{HOME}/.terramind"
+      ]
+    },
+    {
+      "id": "tinycloud",
+      "display_name": "Tinycloud",
+      "project_dir": ".tinycloud/skills",
+      "global_dir": "{HOME}/.tinycloud/skills",
+      "detect_paths": [
+        "{HOME}/.tinycloud"
+      ]
+    },
+    {
+      "id": "trae",
+      "display_name": "Trae",
+      "project_dir": ".trae/skills",
+      "global_dir": "{HOME}/.trae/skills",
+      "detect_paths": [
+        "{HOME}/.trae"
+      ]
+    },
+    {
+      "id": "trae-cn",
+      "display_name": "Trae CN",
+      "project_dir": ".trae/skills",
+      "global_dir": "{HOME}/.trae-cn/skills",
+      "detect_paths": [
+        "{HOME}/.trae-cn"
+      ]
+    },
+    {
+      "id": "universal",
+      "display_name": "Universal",
+      "project_dir": ".agents/skills",
+      "global_dir": "{CONFIG_HOME}/agents/skills",
+      "detect_paths": []
+    },
+    {
+      "id": "warp",
+      "display_name": "Warp",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.agents/skills",
+      "detect_paths": [
+        "{HOME}/.warp"
+      ]
+    },
+    {
+      "id": "windsurf",
+      "display_name": "Windsurf",
+      "project_dir": ".windsurf/skills",
+      "global_dir": "{HOME}/.codeium/windsurf/skills",
+      "detect_paths": [
+        "{HOME}/.codeium/windsurf"
+      ]
+    },
+    {
+      "id": "zcode",
+      "display_name": "ZCode",
+      "project_dir": ".zcode/skills",
+      "global_dir": "{HOME}/.zcode/skills",
+      "detect_paths": []
+    },
+    {
+      "id": "zed",
+      "display_name": "Zed",
+      "project_dir": ".agents/skills",
+      "global_dir": "{HOME}/.agents/skills",
+      "detect_paths": [
+        "{CONFIG_HOME}/zed"
+      ]
+    },
+    {
+      "id": "zencoder",
+      "display_name": "Zencoder",
+      "project_dir": ".zencoder/skills",
+      "global_dir": "{HOME}/.zencoder/skills",
+      "detect_paths": [
+        "{HOME}/.zencoder"
+      ]
+    },
+    {
+      "id": "zenflow",
+      "display_name": "Zenflow",
+      "project_dir": ".zencoder/skills",
+      "global_dir": "{HOME}/.zencoder/skills",
+      "detect_paths": [
+        "{HOME}/.zencoder"
+      ]
+    }
+  ]
+}
