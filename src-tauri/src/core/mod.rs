@@ -6,6 +6,7 @@ pub mod hash;
 pub mod link;
 pub mod migrate;
 pub mod paths;
+pub mod platform;
 pub mod registry;
 pub mod scan;
 pub mod skillmd;

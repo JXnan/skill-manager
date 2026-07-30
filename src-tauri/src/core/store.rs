@@ -233,7 +233,7 @@ pub fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
         let ft = std::fs::symlink_metadata(&src)?.file_type();
         if ft.is_symlink() {
             let target = std::fs::read_link(&src)?;
-            std::os::unix::fs::symlink(target, &dst)?;
+            crate::core::platform::make_link(&target, &dst)?;
         } else if ft.is_dir() {
             copy_dir(&src, &dst)?;
         } else {

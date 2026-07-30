@@ -1,0 +1,109 @@
+name: CI
+
+# Linux 支持是在一台 macOS 上写的，本机没法验证它到底能不能在 Linux 上编译、
+# 能不能打出包。这个 workflow 就是补上那一段——ubuntu 这一列跑绿之前，
+# Linux 支持只能算「代码写好了」，不算「能用」。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: 测试 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false # 一个平台挂了也要看另一个平台的结果
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Tauri 在 Linux 上依赖 WebKitGTK；这些包不装，cargo build 连链接都过不去
+      - name: 装 Linux 系统依赖
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - run: npm ci
+
+      - name: 前端类型检查
+        run: npx tsc -b
+
+      - name: Clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --lib --tests -- -D warnings
+
+      # 不带 --ignored：那三个测试要连 skills.sh 与 GitHub，
+      # 上游返回本身就不稳定（实测同一仓库连跑三次返回 4/9/9 个 skill），
+      # 放进 CI 只会制造随机红叉。
+      - name: 单元测试 + 离线 e2e
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  bundle-linux:
+    name: 打包 deb + AppImage
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 装 Linux 系统依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - run: npm ci
+
+      # 目标由 src-tauri/tauri.linux.conf.json 限定为 deb + appimage。
+      # 刻意不含 rpm：那需要 rpmbuild，ubuntu runner 上没有。
+      - name: 打包
+        run: npm run tauri build
+
+      - name: 确认产物真的生成了
+        run: |
+          set -e
+          ls -la src-tauri/target/release/bundle/deb/ src-tauri/target/release/bundle/appimage/
+          test -n "$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)" \
+            || { echo "没找到 .deb"; exit 1; }
+          test -n "$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)" \
+            || { echo "没找到 .AppImage"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-bundles
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error

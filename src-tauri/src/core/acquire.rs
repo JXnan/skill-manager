@@ -1,5 +1,6 @@
 use crate::core::error::{Error, IoContext, Result};
 use crate::core::paths::EnvDirs;
+use crate::core::platform;
 use crate::core::store::{Manifest, SkillMeta, Store};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -11,10 +12,13 @@ use std::process::{Command, Stdio};
  *  Node 解析
  * ------------------------------------------------------------------ */
 
-/// 从访达启动的 .app 只继承最小 PATH（`/usr/bin:/bin:/usr/sbin:/sbin`），
-/// 里面没有 nvm / Homebrew 的 node。这是 macOS GUI 应用最容易漏掉的坑：
-/// 终端里 `npm run tauri dev` 一切正常，双击打包好的 .app 就全线失败。
+/// GUI 应用继承到的 PATH 往往极窄——macOS 上从访达启动只有
+/// `/usr/bin:/bin:/usr/sbin:/sbin`，Linux 上从桌面项启动同样可能读不到用户 shell 的配置。
+/// 两边都看不见 nvm / Homebrew 装的 node。这是最容易漏掉的坑：
+/// 终端里 `npm run tauri dev` 一切正常，双击打包好的应用就全线失败。
 /// 所以这里必须自己按顺序找，而不是指望 PATH。
+///
+/// 具体到各平台有哪些位置要找，交给 `platform::node_candidates`。
 pub fn resolve_node(configured: Option<&Path>, env: &EnvDirs) -> Option<PathBuf> {
     // ① 用户在设置里手填的路径最优先
     if let Some(p) = configured {
@@ -26,21 +30,15 @@ pub fn resolve_node(configured: Option<&Path>, env: &EnvDirs) -> Option<PathBuf>
     if let Ok(p) = which::which("node") {
         return Some(p);
     }
-    // ③ 常见安装位置：nvm 各版本（取版本号最大的）、Homebrew、手工安装
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    let nvm = env.home.join(".nvm/versions/node");
-    if let Ok(rd) = std::fs::read_dir(&nvm) {
-        let mut versions: Vec<PathBuf> = rd.filter_map(|e| e.ok()).map(|e| e.path()).collect();
-        versions.sort();
-        candidates.extend(versions.into_iter().rev().map(|v| v.join("bin/node")));
-    }
-    candidates.push(PathBuf::from("/opt/homebrew/bin/node"));
-    candidates.push(PathBuf::from("/usr/local/bin/node"));
-    if let Some(p) = candidates.into_iter().find(|p| p.is_file()) {
+    // ③ 各平台常见安装位置：版本管理器优先，然后是系统包与手工安装
+    if let Some(p) =
+        platform::node_candidates(platform::Os::CURRENT, &env.home).into_iter().find(|p| p.is_file())
+    {
         return Some(p);
     }
-    // ④ 兜底：问一次登录 shell（能读到用户 .zshrc 里的 nvm 初始化）
-    let out = Command::new("/bin/zsh").args(["-lic", "command -v node"]).output().ok()?;
+    // ④ 兜底：问一次登录 shell（能读到用户 rc 文件里的 nvm 初始化）
+    let shell = platform::login_shell(platform::Os::CURRENT, std::env::var("SHELL").ok().as_deref());
+    let out = Command::new(shell).args(["-lic", "command -v node"]).output().ok()?;
     let p = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim().to_string());
     p.is_file().then_some(p)
 }

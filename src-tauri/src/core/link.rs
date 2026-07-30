@@ -1,5 +1,6 @@
 use crate::core::error::{Error, IoContext, Result};
 use crate::core::hash::hash_dir;
+use crate::core::platform;
 use crate::core::scan::{classify, EntryKind};
 use crate::core::store::{copy_dir, InstallMode, Manifest, Store};
 use std::path::Path;
@@ -11,7 +12,7 @@ fn remove_link_only(path: &Path) -> Result<()> {
     if !meta.file_type().is_symlink() {
         return Err(Error::RefuseDeleteRealDir(path.display().to_string()));
     }
-    std::fs::remove_file(path).ctx("删除软链接")
+    platform::remove_link(path).ctx("删除软链接")
 }
 
 /// 删除本工具记录在册的副本。调用前必须已确认 manifest 里有这条记录——
@@ -64,7 +65,7 @@ pub fn install(
     match mode {
         InstallMode::Symlink => {
             // 库是中立目录、与目标不共享父树，相对链没有意义，一律绝对路径
-            std::os::unix::fs::symlink(&entity, &target).ctx("创建软链接")?;
+            platform::make_link(&entity, &target).ctx("创建软链接")?;
             manifest.drop_install(name, dir);
         }
         InstallMode::Copy => {

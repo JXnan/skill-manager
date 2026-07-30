@@ -61,7 +61,7 @@ pub fn migrate(
     // ③ 原位置回填软链接，让 agent 完全无感知
     let mut backfilled = false;
     if backfill_link {
-        match std::os::unix::fs::symlink(&dst, from) {
+        match crate::core::platform::make_link(&dst, from) {
             Ok(()) => {
                 // 校验链接确实可解析，否则等于给 agent 留了个坑
                 if std::fs::read_dir(from).is_ok() {

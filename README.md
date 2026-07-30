@@ -93,6 +93,8 @@ npm run tauri build -- -b app
 
 > 经 `npm run` 传参给 tauri 时，`--` 不能省——少了它 npm 会把后面的参数自己吞掉。
 
+打包目标由 `bundle.targets: "all"` 按当前平台自动选择：macOS 出 dmg + app，Linux 出 deb + AppImage（见下）。
+
 **产出的是当前机器架构的包。** 本机是 Apple Silicon 就只有 `aarch64`，Intel Mac 装不上。要一个通用包：
 
 ```bash
@@ -125,6 +127,39 @@ npx tauri icon src-tauri/icon-source.png     # 切成各尺寸
 rm -rf src-tauri/icons/android src-tauri/icons/ios   # 桌面端用不上
 ```
 
+### 在 Linux 上打包
+
+先装系统依赖，Tauri 在 Linux 上依赖 WebKitGTK，缺了连链接都过不去：
+
+```bash
+# Debian / Ubuntu
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+# Fedora
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file \
+  libappindicator-gtk3-devel librsvg2-devel libxdo-devel
+sudo dnf group install "C Development Tools and Libraries"
+
+# Arch
+sudo pacman -S webkit2gtk-4.1 base-devel curl wget file openssl \
+  appmenu-gtk-module libappindicator-gtk3 librsvg xdotool
+```
+
+然后同样一条 `npm run tauri build`，产出：
+
+```
+src-tauri/target/release/bundle/
+├── deb/Skill Manager_0.1.0_amd64.deb
+└── appimage/Skill Manager_0.1.0_amd64.AppImage
+```
+
+Linux 的目标在 `src-tauri/tauri.linux.conf.json` 里限定为 deb + AppImage。**刻意不含 rpm**——rpm 打包需要 `rpmbuild`，Debian/Ubuntu 上一般没装，放进去会让构建直接失败。要 rpm 就往那个文件的 `targets` 里加一条，并确保装了 `rpm` 包。
+
+> **NVIDIA 显卡上白屏**：部分驱动与 WebKit 的合成器冲突，启动前设 `WEBKIT_DISABLE_COMPOSITING_MODE=1` 即可。这是 WebKitGTK 的老问题，不是本应用特有的。
+
+Linux 上不存在 macOS 那套 Gatekeeper 拦截，deb / AppImage 直接可用。
+
 ### 关于签名：给别人用之前先看这段
 
 现在打出来的包**只有 ad-hoc 签名**（`codesign -dv` 会显示 `adhoc, linker-signed`），没有 Apple Developer ID。自己机器上跑没问题，但**别人下载后双击会被 Gatekeeper 拦下**，提示「已损坏，应移到废纸篓」——这不是包真的坏了，是 macOS 对未签名应用加了隔离属性。
@@ -154,11 +189,20 @@ cargo test --manifest-path src-tauri/Cargo.toml              # 单元 + 离线 e
 cargo test --manifest-path src-tauri/Cargo.toml -- --ignored # 联网的搜索与入库
 ```
 
-e2e 全程锚定在临时目录构造的隔离 HOME 上，不触碰真实的 `~/.claude` 等目录。
+e2e 全程锚定在临时目录构造的隔离 HOME 上，不触碰真实的 `~/.claude` 等目录。CI 里跑的就是不带 `--ignored` 的那条——联网的三个测试依赖上游，而上游返回本身不稳定（见「已知上游问题」），放进 CI 只会制造随机红叉。
 
-### macOS 的 PATH 坑
+> **想手工验证 GUI 时注意**：`env HOME=/tmp/xxx ./Skill\ Manager.app/Contents/MacOS/skill-manager` **不足以隔离**。
+> 内核的 `EnvDirs::from_env()` 读的是 `HOME` 环境变量，但 Tauri 的 `app_config_dir()` 在 macOS 上走的是系统 API（`NSHomeDirectory`），**不认这个环境变量**。
+> 结果是配置仍从真实 `~/Library/Application Support/dev.skillmanager.app/config.json` 读出来，而里面的 `storePath` 是绝对路径，会把仓库指回你真实的 `~/.skills-store`。
+> 真要隔离，得连那份配置一起处理，或者干脆只信 `cargo test` 的 e2e——它不经过 Tauri，隔离是彻底的。
 
-从访达启动的 `.app` 只继承最小 PATH（`/usr/bin:/bin:/usr/sbin:/sbin`），读不到 nvm 装的 node。所以 `core/acquire.rs` 自己按 ①设置里手填 → ②`which` → ③nvm/Homebrew 常见位置 → ④问登录 shell 的顺序找。**改完一定要从访达双击验证，不能只在终端里跑 `tauri dev`。**
+### GUI 启动的 PATH 坑
+
+从访达启动的 `.app` 只继承最小 PATH（`/usr/bin:/bin:/usr/sbin:/sbin`），读不到 nvm 装的 node；Linux 上从桌面项启动同样可能读不到用户 shell 的配置。所以 `core/acquire.rs` 不指望 PATH，自己按 ①设置里手填 → ②`which` → ③各平台常见安装位置 → ④问登录 shell 的顺序找。
+
+第 ③④ 步的平台差异在 `core/platform.rs` 里，那是全仓库唯一知道「当前跑在什么系统上」的地方。
+
+**改完一定要从访达（或桌面项）双击验证，不能只在终端里跑 `tauri dev`**——终端进程继承了你的完整 PATH，第 ②步就命中了，后面两步根本走不到。
 
 ## 已知上游问题
 
@@ -172,16 +216,25 @@ src/                     React + TS 界面
   lib/shell.tsx          导航 / 日志 / 提示 / 全局概览
   screens/               仓库 · 链接矩阵 · 发现 · 散落 skill · 设置
 src-tauri/
-  resources/agents.json  75 个 agent 的目录映射（构建期生成）
-  src/commands.rs        Tauri 命令层
+  resources/agents.json     75 个 agent 的目录映射（构建期生成）
+  tauri.linux.conf.json     Linux 的打包目标（合并到 tauri.conf.json 之上）
+  src/commands.rs           Tauri 命令层
   src/core/
-    agents.rs   注册表加载、路径展开、目标目录去重
-    scan.rs     六种状态的判定
-    link.rs     装 / 卸 / 切换方式 / 覆盖（含安全红线）
-    store.rs    manifest 读写、原子替换
-    acquire.rs  Node 解析、暂存获取、入库与升级
-    migrate.rs  散落实体迁移
-    registry.rs skills.sh 搜索
-scripts/gen-agents.mjs   从 skills CLI 的 dist 提取 agent 表
-mockups/                 设计图工程（react-grab 效果图，非产品代码）
+    platform.rs  唯一知道「跑在什么系统上」的地方：node 探测路径、登录 shell、建/删链
+    agents.rs    注册表加载、路径展开、目标目录去重
+    scan.rs      六种状态的判定
+    link.rs      装 / 卸 / 切换方式 / 覆盖（含安全红线）
+    store.rs     manifest 读写、原子替换
+    acquire.rs   Node 解析、暂存获取、入库与升级
+    migrate.rs   散落实体迁移
+    registry.rs  skills.sh 搜索
+scripts/gen-agents.mjs      从 skills CLI 的 dist 提取 agent 表
+.github/workflows/ci.yml    ubuntu + macos 双平台测试，并在 ubuntu 上真打一次包
+mockups/                    设计图工程（react-grab 效果图，非产品代码）
 ```
+
+### 平台差异都收在一个文件里
+
+`core/platform.rs` 之外的代码不写 `#[cfg]` 分支。理由是 `#[cfg]` 属于条件编译——在 macOS 上构建时另一个平台的分支根本不参与检查，漏掉一处编译器不会提醒你，要等推到目标平台才炸。
+
+里面的函数把 `os` 和 `home` 当**参数**而不是直接读环境，所以 Linux 的路径推导能在 macOS 上被真实单测覆盖（`node_candidates(Os::Linux, …)`）。这是在一台 Mac 上能对 Linux 逻辑做的唯一实质验证，其余部分靠 CI。
