@@ -313,6 +313,38 @@ mod tests {
         assert_eq!(std::fs::read_to_string(s.entity("a").join("SKILL.md")).unwrap(), "old");
     }
 
+    /// 库内实体是软链接时，仓库列表要照常显示它（当成一个普通 skill）。
+    #[test]
+    fn list_includes_entities_that_are_symlinks() {
+        let (t, s) = store_with("a", "x");
+        let outside = t.path().join("outside/b");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("SKILL.md"), "---\nname: b\ndescription: 引用进来的\n---\n").unwrap();
+        std::os::unix::fs::symlink(&outside, s.entity("b")).unwrap();
+
+        let items = s.list().unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[1].name, "b");
+        assert_eq!(items[1].description.as_deref(), Some("引用进来的"));
+        assert!(s.has("b"));
+    }
+
+    /// 复制安装的源头若是这样一条引用，要复制它指向的内容，而不是复制出一条链接。
+    #[test]
+    fn copying_from_a_symlinked_source_dir_copies_the_contents() {
+        let t = tempfile::tempdir().unwrap();
+        let real = t.path().join("real");
+        std::fs::create_dir_all(&real).unwrap();
+        std::fs::write(real.join("SKILL.md"), "v1").unwrap();
+        let link = t.path().join("link");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        let to = t.path().join("to");
+        copy_dir(&link, &to).unwrap();
+        assert!(!std::fs::symlink_metadata(&to).unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read_to_string(to.join("SKILL.md")).unwrap(), "v1");
+    }
+
     #[test]
     fn symlinks_are_copied_as_links_not_followed() {
         let t = tempfile::tempdir().unwrap();

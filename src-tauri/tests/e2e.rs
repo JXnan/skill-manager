@@ -181,6 +181,54 @@ fn step4_symlink_install_then_remove() {
     assert!(w.store.entity("demo").join("SKILL.md").is_file(), "实体必须还在");
 }
 
+/// 库里的 skill 允许是一条指向库外的软链接——用户把自己维护的 skill 目录
+/// 「引用」进库，改源码即刻生效，不必每次重新入库。
+///
+/// 这种实体一直能在仓库列表里正常显示，但矩阵里的每一格都被判成「指向库外」，
+/// 于是链接和复制按下去看着毫无反应（实际是删了重建，状态照旧）。
+/// 这里按用户的实际路径走一遍：库外的目录 → 引用进库 → 全局与项目两个作用域各装一次。
+#[test]
+fn a_skill_referenced_into_the_store_by_symlink_installs_like_any_other() {
+    let w = world();
+    // 用户自己维护的 skill，放在库外
+    let source = w._t.path().join("my-skills/handwritten");
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::write(source.join("SKILL.md"), "---\nname: handwritten\n---\nv1").unwrap();
+    std::os::unix::fs::symlink(&source, w.store.entity("handwritten")).unwrap();
+
+    // 仓库列表里就是一个普通 skill
+    let listed = w.store.list().unwrap();
+    assert!(listed.iter().any(|s| s.name == "handwritten"), "{listed:?}");
+
+    let global = w.home.join(".claude/skills");
+    let proj = w.project.join(".agents/skills");
+    let mut m = w.store.load_manifest();
+
+    link::install(&w.store, "handwritten", &global, InstallMode::Symlink, &mut m).unwrap();
+    link::install(&w.store, "handwritten", &proj, InstallMode::Copy, &mut m).unwrap();
+
+    // 矩阵上看到的必须是「已链接」「已复制」，而不是「指向库外」
+    assert_eq!(
+        scan::classify(&global.join("handwritten"), &w.store, &m).unwrap(),
+        EntryKind::Managed
+    );
+    assert_eq!(scan::classify(&proj.join("handwritten"), &w.store, &m).unwrap(), EntryKind::Copied);
+
+    // 仓库页的「已链接位置」要认得这两处，否则删除时不会提示清理
+    let refs = scan::backrefs("handwritten", &[global.clone(), proj.clone()], &w.store, &m);
+    assert_eq!(refs.len(), 2, "反查漏了引用式实体的安装点：{refs:?}");
+
+    // 改源码 → 软链接那一侧立刻生效
+    std::fs::write(source.join("SKILL.md"), "---\nname: handwritten\n---\nv2").unwrap();
+    assert!(std::fs::read_to_string(global.join("handwritten/SKILL.md")).unwrap().contains("v2"));
+
+    // 卸载只动安装点，库里的引用和库外的源码都不能碰
+    link::uninstall(&w.store, "handwritten", &global, &mut m).unwrap();
+    assert!(std::fs::symlink_metadata(global.join("handwritten")).is_err());
+    assert!(std::fs::symlink_metadata(w.store.entity("handwritten")).is_ok(), "库内引用被删了");
+    assert!(source.join("SKILL.md").is_file(), "库外的源码被删了");
+}
+
 /* ---------------- 步骤 4b：复制安装、分叉、覆盖 ---------------- */
 
 #[test]

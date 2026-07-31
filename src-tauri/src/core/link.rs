@@ -342,6 +342,56 @@ mod tests {
         assert_eq!(std::fs::read_link(f.dir.join("demo")).unwrap(), f.store.entity("demo"));
     }
 
+    /// 把库外的目录软链进库（引用式入库），此后链接、复制、切换、卸载都得照常工作。
+    /// 这条回路曾经全线失效：目标侧的链接被判成 ForeignLink，
+    /// 于是每次「链接」都是删了重建，界面状态一直停在「指向库外」。
+    #[test]
+    fn a_referenced_entity_supports_the_whole_install_cycle() {
+        let mut f = fx();
+        let outside = f._t.path().join("outside/ref");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("SKILL.md"), "v1").unwrap();
+        std::os::unix::fs::symlink(&outside, f.store.entity("ref")).unwrap();
+
+        install(&f.store, "ref", &f.dir, InstallMode::Symlink, &mut f.m).unwrap();
+        let target = f.dir.join("ref");
+        assert_eq!(classify(&target, &f.store, &f.m).unwrap(), EntryKind::Managed);
+        // 幂等：第二次不该有任何写操作
+        install(&f.store, "ref", &f.dir, InstallMode::Symlink, &mut f.m).unwrap();
+        assert_eq!(std::fs::read_link(&target).unwrap(), f.store.entity("ref"));
+
+        switch_mode(&f.store, "ref", &f.dir, InstallMode::Copy, &mut f.m).unwrap();
+        assert_eq!(classify(&target, &f.store, &f.m).unwrap(), EntryKind::Copied);
+        assert_eq!(std::fs::read_to_string(target.join("SKILL.md")).unwrap(), "v1");
+
+        switch_mode(&f.store, "ref", &f.dir, InstallMode::Symlink, &mut f.m).unwrap();
+        assert_eq!(classify(&target, &f.store, &f.m).unwrap(), EntryKind::Managed);
+
+        uninstall(&f.store, "ref", &f.dir, &mut f.m).unwrap();
+        assert!(std::fs::symlink_metadata(&target).is_err());
+        // 断链绝不能波及被引用的源目录
+        assert_eq!(std::fs::read_to_string(outside.join("SKILL.md")).unwrap(), "v1");
+        assert!(std::fs::symlink_metadata(f.store.entity("ref")).is_ok(), "库内的引用不该被删掉");
+    }
+
+    /// 引用式实体的源头改了，软链接安装的位置立刻跟上；复制出去的那份则变成分叉。
+    #[test]
+    fn edits_at_the_referenced_source_flow_through_symlinks() {
+        let mut f = fx();
+        let outside = f._t.path().join("outside/ref");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("SKILL.md"), "v1").unwrap();
+        std::os::unix::fs::symlink(&outside, f.store.entity("ref")).unwrap();
+
+        install(&f.store, "ref", &f.dir, InstallMode::Symlink, &mut f.m).unwrap();
+        let copies = f.dir.parent().unwrap().join("copies");
+        install(&f.store, "ref", &copies, InstallMode::Copy, &mut f.m).unwrap();
+
+        std::fs::write(outside.join("SKILL.md"), "v2").unwrap();
+        assert_eq!(std::fs::read_to_string(f.dir.join("ref/SKILL.md")).unwrap(), "v2");
+        assert_eq!(classify(&copies.join("ref"), &f.store, &f.m).unwrap(), EntryKind::Diverged);
+    }
+
     #[test]
     fn installing_a_missing_skill_errors() {
         let mut f = fx();

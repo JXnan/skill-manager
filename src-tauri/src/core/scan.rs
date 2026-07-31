@@ -33,6 +33,25 @@ pub struct ScannedEntry {
     pub size: Option<u64>,
 }
 
+/// 解析路径中的目录部分，**末段原样保留**。
+///
+/// 只解析到父目录为止，是为了容纳「库内实体本身就是一条软链接」的用法——
+/// 用户把仓库外的 skill 目录软链进库，让它跟着源头走。
+/// 这时对整条路径做 canonicalize 会一路穿到库外的真实位置，
+/// 指向 `<store>/<name>` 的链接就会被判成 ForeignLink：界面上显示「现指向库外」，
+/// 点「链接」也只是原样重建一次，状态纹丝不动，看着就像操作没生效。
+///
+/// 父目录仍要解析，否则 macOS 上 `/var` 与 `/private/var` 这类前缀差异会让路径怎么比都对不上。
+fn canon_but_last(p: &Path) -> PathBuf {
+    match (p.parent(), p.file_name()) {
+        (Some(parent), Some(name)) => {
+            parent.canonicalize().map(|c| c.join(name)).unwrap_or_else(|_| p.to_path_buf())
+        }
+        // 没有末段可留（如 `/`），退回整体解析
+        _ => p.canonicalize().unwrap_or_else(|_| p.to_path_buf()),
+    }
+}
+
 /// 判定单个条目的归属。这是整个工具最要害的一步：
 /// 后面所有的删除动作都以它的结论为前提，误判 Unmanaged 为 Managed 就会误删用户数据。
 pub fn classify(path: &Path, store: &Store, manifest: &Manifest) -> Result<EntryKind> {
@@ -50,12 +69,10 @@ pub fn classify(path: &Path, store: &Store, manifest: &Manifest) -> Result<Entry
         if !resolved.exists() {
             return Ok(EntryKind::Dangling);
         }
-        // 用 canonicalize 消解 /var → /private/var 之类的软链前缀差异，
-        // 否则 macOS 上仓库路径怎么比都对不上
-        let inside = match (resolved.canonicalize(), store.root.canonicalize()) {
-            (Ok(r), Ok(s)) => r.starts_with(&s),
-            _ => resolved.starts_with(&store.root),
-        };
+        // 两边都要归一化后再比：目标侧保留末段（见 canon_but_last），
+        // 仓库根则整体解析——仓库目录自己也可能是一条软链接（比如挂到外接盘）。
+        let root = store.root.canonicalize().unwrap_or_else(|_| store.root.clone());
+        let inside = canon_but_last(&resolved).starts_with(&root);
         return Ok(if inside { EntryKind::Managed } else { EntryKind::ForeignLink });
     }
 
@@ -175,6 +192,52 @@ mod tests {
         let link = f.target.join("demo");
         std::os::unix::fs::symlink(f.store.entity("demo"), &link).unwrap();
         assert_eq!(classify(&link, &f.store, &f.manifest).unwrap(), EntryKind::Managed);
+    }
+
+    /// 库内实体允许自己是一条软链接（把库外的目录引用进库）。
+    /// 指向它的链接照样归本工具管，否则界面会显示「指向库外」且怎么点都不变。
+    #[test]
+    fn symlink_to_a_referenced_entity_is_still_managed() {
+        let f = fx();
+        let outside = f._t.path().join("outside/demo");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("SKILL.md"), "v1").unwrap();
+        let entity = f.store.entity("ref");
+        std::os::unix::fs::symlink(&outside, &entity).unwrap();
+
+        let link = f.target.join("ref");
+        std::os::unix::fs::symlink(&entity, &link).unwrap();
+        assert_eq!(classify(&link, &f.store, &f.manifest).unwrap(), EntryKind::Managed);
+    }
+
+    /// 仓库根自己是软链接时（比如把库挂到外接盘），归属判断同样要成立。
+    #[test]
+    fn store_root_may_itself_be_a_symlink() {
+        let t = tempfile::tempdir().unwrap();
+        let real_root = t.path().join("real-store");
+        std::fs::create_dir_all(real_root.join("demo")).unwrap();
+        std::fs::write(real_root.join("demo/SKILL.md"), "v1").unwrap();
+        let aliased = t.path().join("store-alias");
+        std::os::unix::fs::symlink(&real_root, &aliased).unwrap();
+
+        let store = Store::new(aliased);
+        let target = t.path().join("target");
+        std::fs::create_dir_all(&target).unwrap();
+        let link = target.join("demo");
+        std::os::unix::fs::symlink(store.entity("demo"), &link).unwrap();
+        assert_eq!(classify(&link, &store, &Manifest::default()).unwrap(), EntryKind::Managed);
+    }
+
+    /// 放宽末段解析不能顺带把库外的链接也认成自己人。
+    #[test]
+    fn a_link_to_an_outside_alias_of_a_store_entity_is_still_foreign() {
+        let f = fx();
+        // 库外放一条指向库内实体的软链接，再让目标目录指向这条库外的链接
+        let alias = f._t.path().join("alias");
+        std::os::unix::fs::symlink(f.store.entity("demo"), &alias).unwrap();
+        let link = f.target.join("demo");
+        std::os::unix::fs::symlink(&alias, &link).unwrap();
+        assert_eq!(classify(&link, &f.store, &f.manifest).unwrap(), EntryKind::ForeignLink);
     }
 
     #[test]

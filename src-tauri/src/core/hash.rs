@@ -81,6 +81,22 @@ mod tests {
         assert_ne!(before, hash_dir(&d).unwrap(), "路径没有参与哈希");
     }
 
+    /// 库内实体可以是一条指向库外的软链接。传进来的根若是软链接，
+    /// 必须按它指向的内容算哈希——否则会得到「空目录」的哈希，
+    /// 复制出去的副本刚装好就被判成分叉。
+    #[test]
+    fn a_symlinked_root_hashes_its_target_contents() {
+        let t = tempfile::tempdir().unwrap();
+        let real = t.path().join("real");
+        skill(&real, "x");
+        let link = t.path().join("link");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let empty = t.path().join("empty");
+        fs::create_dir_all(&empty).unwrap();
+        assert_eq!(hash_dir(&link).unwrap(), hash_dir(&real).unwrap());
+        assert_ne!(hash_dir(&link).unwrap(), hash_dir(&empty).unwrap(), "根被当成空目录了");
+    }
+
     #[test]
     fn ds_store_is_ignored() {
         let t = tempfile::tempdir().unwrap();
