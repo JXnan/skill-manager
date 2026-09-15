@@ -7,6 +7,20 @@ fn default_store(env: &EnvDirs) -> PathBuf {
     env.home.join(".skills-store")
 }
 
+/// 返回首次使用时默认纳入管理范围的 Agent ID。
+///
+/// 参数说明：
+/// 无参数。
+///
+/// 返回值说明：
+/// @returns 通用目录、Codex、Cursor 和 Claude Code 的稳定 ID 列表。
+fn default_managed_agents() -> Vec<String> {
+    ["universal", "codex", "cursor", "claude-code"]
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
@@ -16,11 +30,19 @@ pub struct AppConfig {
     /// 用户手填的 node 路径；留空则按 which → nvm → homebrew → 登录 shell 顺序探测
     pub node_path: Option<PathBuf>,
     pub projects: Vec<PathBuf>,
+    /// 用户选择纳入矩阵与散落扫描的 Agent；缺少该字段的旧配置使用默认四项。
+    #[serde(default = "default_managed_agents")]
+    pub managed_agents: Vec<String>,
 }
 
 impl AppConfig {
     pub fn defaults(env: &EnvDirs) -> Self {
-        Self { store_path: default_store(env), node_path: None, projects: vec![] }
+        Self {
+            store_path: default_store(env),
+            node_path: None,
+            projects: vec![],
+            managed_agents: default_managed_agents(),
+        }
     }
 }
 
@@ -76,6 +98,22 @@ mod tests {
         let back = f.load(&env);
         assert_eq!(back.projects, vec![PathBuf::from("/proj/a")]);
         assert_eq!(back.node_path, Some(PathBuf::from("/usr/local/bin/node")));
+        assert_eq!(back.managed_agents, vec!["universal", "codex", "cursor", "claude-code"]);
+    }
+
+    #[test]
+    fn old_config_gets_default_managed_agents() {
+        let t = tempfile::tempdir().unwrap();
+        let env = EnvDirs::with_home(t.path().to_path_buf());
+        std::fs::create_dir_all(t.path().join("cfg")).unwrap();
+        std::fs::write(
+            t.path().join("cfg/config.json"),
+            r#"{"storePath":"/tmp/store","nodePath":null,"projects":[]}"#,
+        )
+        .unwrap();
+
+        let c = ConfigFile::new(t.path().join("cfg")).load(&env);
+        assert_eq!(c.managed_agents, vec!["universal", "codex", "cursor", "claude-code"]);
     }
 
     #[test]

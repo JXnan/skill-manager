@@ -1,5 +1,5 @@
 use crate::core::acquire::{self, AcquireResult, UpdateResult};
-use crate::core::agents::{global_targets, project_targets};
+use crate::core::agents::{enabled_global_targets, enabled_project_targets};
 use crate::core::error::{Error, Result};
 use crate::core::link;
 use crate::core::migrate;
@@ -8,6 +8,7 @@ use crate::core::scan::{self, EntryKind};
 use crate::core::store::{InstallMode, SkillItem};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, State};
 
@@ -38,6 +39,42 @@ pub struct Bootstrap {
     pub installed_agents: usize,
     pub cli_source: String,
     pub app_version: String,
+    pub agents: Vec<AgentView>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentView {
+    pub id: String,
+    pub display_name: String,
+    pub project_dir: Option<String>,
+    pub global_dir: Option<String>,
+    pub installed: bool,
+    pub enabled: bool,
+}
+
+/// 将注册表中的 Agent 转为设置页需要的展示数据。
+///
+/// 参数说明：
+/// @param state 应用共享状态，提供注册表、当前配置和路径展示能力。
+///
+/// 返回值说明：
+/// @returns 包含支持范围、安装检测结果和当前启用状态的 Agent 列表。
+fn agent_views(state: &AppState) -> Vec<AgentView> {
+    let enabled = state.cfg().managed_agents;
+    state
+        .registry
+        .agents
+        .iter()
+        .map(|a| AgentView {
+            id: a.id.clone(),
+            display_name: a.display_name.clone(),
+            project_dir: a.project_dir.clone(),
+            global_dir: a.global_dir.as_ref().map(|p| state.env.display(p)),
+            installed: a.installed,
+            enabled: enabled.iter().any(|id| id == &a.id),
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -59,6 +96,7 @@ pub async fn bootstrap(state: State<'_, AppState>) -> Result<Bootstrap> {
         installed_agents: state.registry.installed().count(),
         cli_source: state.registry.generated_from.clone(),
         app_version: env!("CARGO_PKG_VERSION").to_string(),
+        agents: agent_views(&state),
     })
 }
 
@@ -83,6 +121,33 @@ pub async fn set_node_path(state: State<'_, AppState>, path: Option<String>) -> 
         Ok(r) => r.describe(),
         Err(e) => e.to_string(),
     })
+}
+
+/// 保存设置页选择的 Agent 管理范围，并过滤掉当前版本不认识的 ID。
+///
+/// 参数说明：
+/// @param state 应用共享状态。
+/// @param agent_ids 前端提交的 Agent 稳定 ID 列表。
+///
+/// 返回值说明：
+/// @returns 保存后的完整 Agent 展示列表，供前端立即刷新选择状态。
+#[tauri::command]
+pub async fn set_managed_agents(
+    state: State<'_, AppState>,
+    agent_ids: Vec<String>,
+) -> Result<Vec<AgentView>> {
+    let requested: HashSet<String> = agent_ids.into_iter().collect();
+    let mut cfg = state.cfg();
+    // 按内置注册表顺序保存，避免配置文件因用户点击顺序产生无意义的抖动。
+    cfg.managed_agents = state
+        .registry
+        .agents
+        .iter()
+        .filter(|a| requested.contains(&a.id))
+        .map(|a| a.id.clone())
+        .collect();
+    state.save_cfg(cfg)?;
+    Ok(agent_views(&state))
 }
 
 #[tauri::command]
@@ -114,7 +179,11 @@ pub async fn projects_remove(state: State<'_, AppState>, path: String) -> Result
 #[tauri::command]
 pub async fn project_dir_count(state: State<'_, AppState>, path: String) -> Result<usize> {
     let p = state.env.resolve(&path);
-    Ok(project_targets(&state.registry, &p).iter().filter(|t| t.exists).count())
+    let cfg = state.cfg();
+    Ok(enabled_project_targets(&state.registry, &p, &cfg.managed_agents)
+        .iter()
+        .filter(|t| t.exists)
+        .count())
 }
 
 /* ------------------------------------------------------------------ *
@@ -248,10 +317,11 @@ pub struct MatrixState {
 }
 
 fn scope_targets(state: &AppState, scope: &str) -> Vec<crate::core::agents::TargetDir> {
+    let enabled = state.cfg().managed_agents;
     if scope == "global" {
-        global_targets(&state.registry, &state.env)
+        enabled_global_targets(&state.registry, &state.env, &enabled)
     } else {
-        project_targets(&state.registry, &state.env.resolve(scope))
+        enabled_project_targets(&state.registry, &state.env.resolve(scope), &enabled)
     }
 }
 
@@ -423,9 +493,11 @@ pub async fn list_scattered(state: State<'_, AppState>) -> Result<ScatteredRepor
     let mut items = Vec::new();
     let mut dangling = Vec::new();
 
-    let mut all: Vec<crate::core::agents::TargetDir> = global_targets(&state.registry, &state.env);
-    for p in state.cfg().projects {
-        all.extend(project_targets(&state.registry, &p));
+    let cfg = state.cfg();
+    let mut all: Vec<crate::core::agents::TargetDir> =
+        enabled_global_targets(&state.registry, &state.env, &cfg.managed_agents);
+    for p in cfg.projects {
+        all.extend(enabled_project_targets(&state.registry, &p, &cfg.managed_agents));
     }
 
     for t in all {

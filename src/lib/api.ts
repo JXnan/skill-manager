@@ -29,6 +29,16 @@ export type Bootstrap = {
   installedAgents: number;
   cliSource: string;
   appVersion: string;
+  agents: AgentView[];
+};
+
+export type AgentView = {
+  id: string;
+  displayName: string;
+  projectDir: string | null;
+  globalDir: string | null;
+  installed: boolean;
+  enabled: boolean;
 };
 
 export type LibrarySkill = {
@@ -79,6 +89,8 @@ export const api = {
   initStore: () => invoke<void>("init_store"),
   setStorePath: (path: string) => invoke<void>("set_store_path", { path }),
   setNodePath: (path: string | null) => invoke<string>("set_node_path", { path }),
+  setManagedAgents: (agentIds: string[]) =>
+    invoke<AgentView[]>("set_managed_agents", { agentIds }),
   projectsAdd: (path: string) => invoke<string[]>("projects_add", { path }),
   projectsRemove: (path: string) => invoke<string[]>("projects_remove", { path }),
   projectDirCount: (path: string) => invoke<number>("project_dir_count", { path }),

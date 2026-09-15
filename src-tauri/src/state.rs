@@ -41,13 +41,14 @@ impl AppState {
 
     /// 所有已知的目标目录：全局 + 已登记项目。反查引用、扫描散落时都要用到。
     pub fn all_target_dirs(&self) -> Vec<PathBuf> {
+        let cfg = self.cfg();
         let mut dirs: Vec<PathBuf> =
-            crate::core::agents::global_targets(&self.registry, &self.env)
+            crate::core::agents::enabled_global_targets(&self.registry, &self.env, &cfg.managed_agents)
                 .into_iter()
                 .map(|t| t.path)
                 .collect();
-        for p in self.cfg().projects {
-            for t in crate::core::agents::project_targets(&self.registry, &p) {
+        for p in cfg.projects {
+            for t in crate::core::agents::enabled_project_targets(&self.registry, &p, &cfg.managed_agents) {
                 dirs.push(t.path);
             }
         }

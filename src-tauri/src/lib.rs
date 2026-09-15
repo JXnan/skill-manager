@@ -27,6 +27,7 @@ pub fn run() {
             commands::init_store,
             commands::set_store_path,
             commands::set_node_path,
+            commands::set_managed_agents,
             commands::projects_add,
             commands::projects_remove,
             commands::project_dir_count,

@@ -92,14 +92,63 @@ pub struct TargetDir {
 }
 
 pub fn global_targets(reg: &Registry, env: &EnvDirs) -> Vec<TargetDir> {
+    target_dirs(reg, env, None, None)
+}
+
+/// 返回用户在设置中选择的全局 Agent 目标目录。
+///
+/// 参数说明：
+/// @param reg 已加载的 Agent 注册表。
+/// @param env 当前用户目录与环境变量展开器。
+/// @param enabled_ids 用户选择纳入管理的 Agent ID。
+///
+/// 返回值说明：
+/// @returns 按实际目录去重后的全局目标目录；未创建的目录也会保留，供矩阵安装时创建。
+pub fn enabled_global_targets(reg: &Registry, env: &EnvDirs, enabled_ids: &[String]) -> Vec<TargetDir> {
+    target_dirs(reg, env, Some(enabled_ids), None)
+}
+
+/// 返回所有已检测到 Agent 的全局目标目录；这是未启用管理筛选时的兼容入口。
+///
+/// 参数说明：
+/// @param reg 已加载的 Agent 注册表。
+/// @param env 当前用户目录与环境变量展开器。
+///
+/// 返回值说明：
+/// @returns 按实际目录去重后的全局目标目录。
+fn target_dirs(
+    reg: &Registry,
+    env: &EnvDirs,
+    enabled_ids: Option<&[String]>,
+    project: Option<&std::path::Path>,
+) -> Vec<TargetDir> {
     let mut out: Vec<TargetDir> = Vec::new();
-    for a in reg.installed() {
-        let Some(dir) = a.global_dir.clone() else { continue };
+    for a in &reg.agents {
+        let visible = enabled_ids
+            .map(|ids| ids.iter().any(|id| id == &a.id))
+            .unwrap_or(a.installed);
+        if !visible {
+            continue;
+        }
+        let dir = match project {
+            Some(root) => {
+                let Some(rel) = a.project_dir.clone() else { continue };
+                root.join(rel)
+            }
+            None => {
+                let Some(dir) = a.global_dir.clone() else { continue };
+                dir
+            }
+        };
+        let label = match project {
+            Some(_) => a.project_dir.clone().unwrap_or_default(),
+            None => env.display(&dir),
+        };
         match out.iter_mut().find(|t| t.path == dir) {
             Some(t) => t.agents.push(a.display_name.clone()),
             None => out.push(TargetDir {
                 exists: dir.is_dir(),
-                label: env.display(&dir),
+                label,
                 path: dir,
                 agents: vec![a.display_name.clone()],
             }),
@@ -110,22 +159,24 @@ pub fn global_targets(reg: &Registry, env: &EnvDirs) -> Vec<TargetDir> {
 }
 
 pub fn project_targets(reg: &Registry, project: &std::path::Path) -> Vec<TargetDir> {
-    let mut out: Vec<TargetDir> = Vec::new();
-    for a in reg.installed() {
-        let Some(rel) = a.project_dir.clone() else { continue };
-        let dir = project.join(&rel);
-        match out.iter_mut().find(|t| t.path == dir) {
-            Some(t) => t.agents.push(a.display_name.clone()),
-            None => out.push(TargetDir {
-                exists: dir.is_dir(),
-                label: rel,
-                path: dir,
-                agents: vec![a.display_name.clone()],
-            }),
-        }
-    }
-    out.sort_by(|a, b| a.label.cmp(&b.label));
-    out
+    target_dirs(reg, &EnvDirs::with_home(PathBuf::new()), None, Some(project))
+}
+
+/// 返回用户在设置中选择的项目级 Agent 目标目录。
+///
+/// 参数说明：
+/// @param reg 已加载的 Agent 注册表。
+/// @param project 项目根目录。
+/// @param enabled_ids 用户选择纳入管理的 Agent ID。
+///
+/// 返回值说明：
+/// @returns 按项目相对目录去重后的目标目录；未创建的目录也会保留。
+pub fn enabled_project_targets(
+    reg: &Registry,
+    project: &std::path::Path,
+    enabled_ids: &[String],
+) -> Vec<TargetDir> {
+    target_dirs(reg, &EnvDirs::with_home(PathBuf::new()), Some(enabled_ids), Some(project))
 }
 
 #[cfg(test)]
@@ -183,6 +234,17 @@ mod tests {
         let targets = project_targets(&reg, std::path::Path::new("/proj"));
         let labels: Vec<_> = targets.iter().map(|t| t.label.as_str()).collect();
         assert_eq!(labels, vec![".agents/skills", ".claude/skills"]);
+    }
+
+    #[test]
+    fn enabled_targets_include_selected_agents_even_when_not_detected() {
+        let (_t, reg, env) = setup();
+        let enabled = vec!["codex".to_owned(), "claude-code".to_owned()];
+        let targets = enabled_global_targets(&reg, &env, &enabled);
+        let labels: Vec<_> = targets.iter().map(|t| t.label.as_str()).collect();
+
+        assert!(labels.contains(&"~/.codex/skills"));
+        assert!(labels.contains(&"~/.claude/skills"));
     }
 
     #[test]
